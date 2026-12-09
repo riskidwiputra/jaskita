@@ -61,6 +61,44 @@
             <label class="text-sm font-semibold">Tanggal beli<input type="date" wire:model="tanggal_beli" class="mt-2 w-full rounded-xl px-3 py-2.5 text-sm font-normal"></label>
             <label class="text-sm font-semibold sm:col-span-2">Link pembelian<input wire:model="link_pembelian" class="mt-2 w-full rounded-xl px-3 py-2.5 text-sm font-normal" placeholder="https://..."></label>
             <label class="text-sm font-semibold sm:col-span-2 md:col-span-3">Keterangan<textarea wire:model="keterangan" rows="3" class="mt-2 w-full rounded-xl px-3 py-2.5 text-sm font-normal"></textarea></label>
+            <div class="rounded-2xl border border-border bg-background/40 p-4 sm:col-span-2 md:col-span-3">
+                <p class="text-sm font-semibold">Tampilan di pemilih jas (landing page)</p>
+                <p class="mt-1 text-xs text-muted">Semua opsional. Foto dan video tampil di kartu pilihan pelanggan. Lebar dada dan panjang badan dipakai untuk mencocokkan jas dengan ukuran pelanggan; kalau kosong, kolom Ukuran yang dipakai.</p>
+                <div class="mt-4 grid gap-4 sm:grid-cols-[120px_1fr]">
+                    <div class="flex h-[150px] w-[120px] items-center justify-center overflow-hidden rounded-xl border border-dashed border-border bg-white">
+                        @if ($foto && method_exists($foto, 'isPreviewable') && $foto->isPreviewable())
+                            <img src="{{ $foto->temporaryUrl() }}" alt="Pratinjau foto barang" class="h-full w-full object-cover">
+                        @elseif ($fotoTersimpan)
+                            <img src="{{ asset('storage/'.$fotoTersimpan) }}" alt="Foto barang" class="h-full w-full object-cover">
+                        @else
+                            <span class="px-3 text-center text-xs text-muted">Belum ada foto</span>
+                        @endif
+                    </div>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <label class="text-sm font-semibold">Foto barang
+                            <input type="file" wire:model="foto" accept="image/jpeg,image/png,image/webp" class="mt-2 block w-full text-sm font-normal file:mr-3 file:rounded-lg file:border-0 file:bg-navy file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white">
+                            <span wire:loading wire:target="foto" class="mt-1 block text-xs text-muted">Mengunggah foto…</span>
+                            @error('foto')<span class="mt-1 block text-xs text-danger">{{ $message }}</span>@enderror
+                        </label>
+                        <label class="text-sm font-semibold">Video barang
+                            <input type="file" wire:model="video" accept="video/mp4,video/quicktime,video/webm" class="mt-2 block w-full text-sm font-normal file:mr-3 file:rounded-lg file:border-0 file:bg-navy file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white">
+                            <span wire:loading wire:target="video" class="mt-1 block text-xs text-muted">Mengunggah video…</span>
+                            @if ($videoTersimpan && ! $video)
+                                <a href="{{ asset('storage/'.$videoTersimpan) }}" target="_blank" rel="noreferrer" class="mt-1 block text-xs font-normal text-navy underline">Lihat video tersimpan</a>
+                            @endif
+                            @error('video')<span class="mt-1 block text-xs text-danger">{{ $message }}</span>@enderror
+                        </label>
+                        <label class="text-sm font-semibold">Lebar dada (cm)
+                            <input type="number" step="0.5" min="60" max="160" wire:model="lebar_dada" class="mt-2 w-full rounded-xl px-3 py-2.5 text-sm font-normal" placeholder="Contoh: 100">
+                            @error('lebar_dada')<span class="mt-1 block text-xs text-danger">{{ $message }}</span>@enderror
+                        </label>
+                        <label class="text-sm font-semibold">Panjang badan (cm)
+                            <input type="number" step="0.5" min="40" max="120" wire:model="panjang_badan" class="mt-2 w-full rounded-xl px-3 py-2.5 text-sm font-normal" placeholder="Contoh: 71">
+                            @error('panjang_badan')<span class="mt-1 block text-xs text-danger">{{ $message }}</span>@enderror
+                        </label>
+                    </div>
+                </div>
+            </div>
         </div>
         <div class="flex justify-end gap-2 border-t border-border bg-background/40 px-6 py-4"><button wire:click="$set('form', false)" class="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-muted hover:bg-white">Batal</button><button wire:click="save" wire:loading.attr="disabled" class="rounded-xl bg-navy px-5 py-2.5 text-sm font-semibold text-white">Simpan Barang</button></div>
     </x-modal>

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./landing.css";
 @import "./google-reviews.css";
+@import "./studio.css";
 
 :root {
   --background: #F7F5F2;

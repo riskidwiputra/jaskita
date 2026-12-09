@@ -3,10 +3,12 @@
 use App\Http\Controllers\GoogleBusinessController;
 use App\Http\Controllers\LandingPageController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RekomendasiJasController;
 use App\Models\TransaksiSewa;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingPageController::class)->name('home');
+Route::post('/cari-jas/rekomendasi', RekomendasiJasController::class)->middleware('throttle:30,1')->name('cari-jas.rekomendasi');
 
 Route::middleware(['auth'])->group(function () {
     Route::view('/dashboard', 'pages.dashboard')->name('dashboard');

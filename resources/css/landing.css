@@ -320,23 +320,7 @@
     color: #ce790a;
 }
 
-.suit-art {
-    position: relative;
-    display: flex;
-    width: min(100%, 600px);
-    aspect-ratio: 618 / 650;
-    align-items: center;
-    justify-content: center;
-    margin-inline: auto;
-}
 
-.suit-art::before {
-    position: absolute;
-    inset: 14% 6% 10%;
-    border-radius: 50%;
-    background: radial-gradient(ellipse, rgb(175 213 255 / 38%) 0%, rgb(220 238 255 / 12%) 54%, transparent 72%);
-    content: "";
-}
 
 .suit-illustration {
     position: relative;
@@ -975,9 +959,6 @@
         font-size: clamp(52px, 9vw, 72px);
     }
 
-    .suit-art {
-        width: min(100%, 480px);
-    }
 
     .location-inner {
         grid-template-columns: 1fr;
@@ -1063,9 +1044,6 @@
         margin-top: 21px;
     }
 
-    .suit-art {
-        width: min(100%, 390px);
-    }
 
     .gallery-section,
     .location-section {
