@@ -162,7 +162,7 @@
                     <div class="gallery-thumbs" data-gallery-thumbs></div>
                 </dialog>
 
-                <div class="hero-stage" data-stage aria-label="Model 3D JasKita">
+                <div class="hero-stage" data-stage data-model="{{ asset('models/karakter-pria-m.glb') }}" aria-label="Model 3D JasKita">
                     <canvas aria-hidden="true"></canvas>
                     <p class="hero-stage-loading" aria-hidden="true">Menyiapkan model 3D…</p>
                     <noscript><style>.hero-stage .hero-stage-fallback{display:block}.hero-stage canvas,.hero-stage-loading,.model-tap-hint{display:none}</style></noscript>

@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { buildOutfit } from './cari-jas/outfit.js';
 
 const root = document.querySelector('[data-cari-jas]');
@@ -271,7 +272,7 @@ function start(root) {
         const women = data.gender === 'wanita';
         labels.celana = women ? 'Celana/Rok' : 'Celana';
         tabs[1].firstChild.textContent = `${labels.celana} `;
-        viewer?.outfit.showTie(!women);
+        viewer?.setGender(data.gender);
 
         const waist = data.bottomSizes.filter((size) => /^\d+$/.test(size));
         const bottom = waist.length ? ` · ${women ? 'bawahan' : 'celana'} ${data.size} / ${waist[0]}–${waist.at(-1)}` : '';
@@ -459,13 +460,56 @@ function createViewer(stage, reducedMotion) {
     top.receiveShadow = true;
     const trim = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.005, 12, 160), new THREE.MeshStandardMaterial({ color: '#b98a3c', roughness: 0.3, metalness: 1 }));
     trim.rotation.x = Math.PI / 2;
+    /* Karakter manusia berjas (.glb dari tools/blender-mcp). Manekin buatan kode dipakai untuk jas wanita
+       dan sebagai cadangan bila file karakter gagal dimuat. */
     const outfit = buildOutfit();
+    outfit.root.visible = false;
     scene.add(top, trim, outfit.root);
+    let character = null;
+    let gender = 'pria';
+    let body = outfit.root;
+    let loaded = false;
+
+    const useBody = () => {
+        const human = gender === 'pria' && character;
+        if (character) character.visible = Boolean(human);
+        outfit.root.visible = !human;
+        outfit.showTie(gender !== 'wanita');
+        body = human ? character : outfit.root;
+    };
+    const finishLoading = () => {
+        loaded = true;
+        born = performance.now(); // animasi masuk panggung dimulai saat model siap
+        useBody();
+        wake();
+    };
+
+    if (stage.dataset.model) {
+        new GLTFLoader().load(
+            stage.dataset.model,
+            (gltf) => {
+                character = new THREE.Group();
+                character.add(gltf.scene);
+                gltf.scene.traverse((node) => {
+                    if (!node.isMesh) return;
+                    node.castShadow = true;
+                    node.receiveShadow = true;
+                    if (node.material.alphaTest > 0) node.material.side = THREE.DoubleSide; // rambut, alis, bulu mata
+                });
+                scene.add(character);
+                finishLoading();
+            },
+            undefined,
+            finishLoading, // gagal dimuat: pakai manekin
+        );
+    } else {
+        queueMicrotask(finishLoading);
+    }
 
     /* status loop render; dideklarasikan sebelum listener mana pun memanggil wake() */
     let visible = true;
     let frame = null;
-    const born = performance.now();
+    let born = performance.now();
     let pulseAt = -Infinity;
     let hovering = false;
     let hoverAmount = 0;
@@ -535,7 +579,6 @@ function createViewer(stage, reducedMotion) {
         const ease = 1 - Math.pow(1 - Math.min(t / 1.2, 1), 3);
         const pop = Math.max(0, 1 - (now - pulseAt) / 450);
         hoverAmount += ((hovering ? 1 : 0) - hoverAmount) * 0.12;
-        const body = outfit.root;
         body.position.y = Math.sin(t * 1.7) * 0.006 - (1 - ease) * 0.12 + Math.sin(pop * Math.PI) * 0.025 + hoverAmount * 0.02;
         body.rotation.set(Math.sin(t * 0.9 + 1) * 0.008, (1 - ease) * -0.8 + Math.sin(t * 0.35) * 0.38, Math.sin(t * 0.55) * 0.018);
         body.scale.setScalar((0.92 + 0.08 * ease) * (1 + hoverAmount * 0.025));
@@ -544,6 +587,7 @@ function createViewer(stage, reducedMotion) {
 
     function tick(now) {
         frame = null;
+        if (!loaded) return; // tunggu karakter siap supaya tidak berganti model di depan pengunjung
         if (!reducedMotion) animateBody(now);
         const damping = controls.update();
         renderer.render(scene, camera);
@@ -553,7 +597,11 @@ function createViewer(stage, reducedMotion) {
     }
 
     return {
-        outfit,
+        setGender(next) {
+            gender = next;
+            if (loaded) useBody();
+            wake();
+        },
         pulse() {
             pulseAt = performance.now();
             wake();
