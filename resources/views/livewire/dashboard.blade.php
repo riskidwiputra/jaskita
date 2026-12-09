@@ -1,10 +1,11 @@
 <div class="space-y-6">
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
         <div class="rounded-2xl border border-border bg-surface p-5 shadow-sm"><p class="text-xs font-medium text-muted">Barang tersedia</p><p class="mt-2 font-display text-2xl">{{ number_format($tersedia) }}</p><p class="mt-1 text-xs text-success">Siap disewakan</p></div>
         <div class="rounded-2xl border border-border bg-surface p-5 shadow-sm"><p class="text-xs font-medium text-muted">Sedang disewa</p><p class="mt-2 font-display text-2xl">{{ number_format($disewa) }}</p><p class="mt-1 text-xs text-warning">{{ $jatuhTempo }} melewati tanggal kembali</p></div>
         <div class="rounded-2xl border border-border bg-surface p-5 shadow-sm"><p class="text-xs font-medium text-muted">Total transaksi sewa</p><p class="mt-2 font-display text-2xl">{{ number_format($totalPernahSewa) }}</p><p class="mt-1 text-xs text-muted">Sepanjang waktu</p></div>
         <div class="rounded-2xl border border-border bg-surface p-5 shadow-sm"><p class="text-xs font-medium text-muted">Total penyewa</p><p class="mt-2 font-display text-2xl">{{ number_format($totalPenyewa) }}</p><p class="mt-1 text-xs text-muted">Pelanggan terdaftar</p></div>
         <div class="rounded-2xl border border-border bg-surface p-5 shadow-sm"><p class="text-xs font-medium text-muted">Total denda tercatat</p><p class="mt-2 font-display text-xl">Rp{{ number_format($totalDenda, 0, ',', '.') }}</p><p class="mt-1 text-xs text-muted">Nilai akumulasi</p></div>
+        <div class="rounded-2xl border border-border bg-surface p-5 shadow-sm"><p class="text-xs font-medium text-muted">Total modal dikeluarkan</p><p class="mt-2 font-display text-xl">Rp{{ number_format($totalModal, 0, ',', '.') }}</p><p class="mt-1 text-xs text-muted">Pembelian barang + tambahan modal</p></div>
     </div>
 
     <section class="rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-6">
@@ -46,25 +47,30 @@
 
     <section class="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
         <div class="border-b border-border px-5 py-4"><h2 class="text-sm font-semibold">Transaksi terbaru</h2></div>
-        @if($terbaru->isEmpty())
-            <div class="px-5 py-12 text-center text-sm text-muted">Belum ada transaksi.</div>
-        @else
-            <div class="overflow-x-auto">
-                <table class="w-full text-sm">
-                    <thead class="bg-background/60 text-xs uppercase tracking-wide text-muted"><tr><th class="px-5 py-3 text-left">Penyewa</th><th class="px-5 py-3 text-left">Tgl sewa</th><th class="px-5 py-3 text-left">Tgl kembali</th><th class="px-5 py-3 text-left">Status</th></tr></thead>
-                    <tbody class="divide-y divide-border">
-                        @foreach($terbaru as $t)
-                            @php($terlambat = $t->status === 'berjalan' && $t->tanggal_kembali_rencana?->lt(today()))
-                            <tr class="hover:bg-background/50">
-                                <td class="px-5 py-3.5 font-medium">{{ $t->namaPenyewa() }}</td>
-                                <td class="px-5 py-3.5 text-muted">{{ $t->tanggal_sewa?->format('d/m/Y') ?: '-' }}</td>
-                                <td class="px-5 py-3.5 text-muted">{{ $t->tanggal_kembali_rencana?->format('d/m/Y') ?: '-' }}</td>
-                                <td class="px-5 py-3.5"><span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $terlambat ? 'bg-danger/10 text-danger' : ($t->status === 'selesai' ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning') }}">{{ $terlambat ? 'Terlambat' : ucfirst($t->status) }}</span></td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @endif
+        <div class="p-4"><x-data-table-toolbar placeholder="Cari ID, penyewa, atau status..."/></div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-background/60 text-xs uppercase tracking-wide text-muted"><tr>
+                    <th class="px-5 py-3 text-left">Penyewa</th>
+                    <th class="px-5 py-3 text-left"><x-data-table-sortable column="tanggal_sewa" label="Tgl sewa" :sort-field="$tableSortField" :sort-direction="$tableSortDirection"/></th>
+                    <th class="px-5 py-3 text-left"><x-data-table-sortable column="tanggal_kembali_rencana" label="Tgl kembali" :sort-field="$tableSortField" :sort-direction="$tableSortDirection"/></th>
+                    <th class="px-5 py-3 text-left"><x-data-table-sortable column="status" label="Status" :sort-field="$tableSortField" :sort-direction="$tableSortDirection"/></th>
+                </tr></thead>
+                <tbody class="divide-y divide-border">
+                    @forelse($terbaru as $t)
+                        @php($terlambat = $t->status === 'berjalan' && $t->tanggal_kembali_rencana?->lt(today()))
+                        <tr class="hover:bg-background/50">
+                            <td class="px-5 py-3.5 font-medium">{{ $t->namaPenyewa() }}</td>
+                            <td class="px-5 py-3.5 text-muted">{{ $t->tanggal_sewa?->format('d/m/Y') ?: '-' }}</td>
+                            <td class="px-5 py-3.5 text-muted">{{ $t->tanggal_kembali_rencana?->format('d/m/Y') ?: '-' }}</td>
+                            <td class="px-5 py-3.5"><span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $terlambat ? 'bg-danger/10 text-danger' : ($t->status === 'selesai' ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning') }}">{{ $terlambat ? 'Terlambat' : ucfirst($t->status) }}</span></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="px-5 py-12 text-center text-sm text-muted">Tidak ada transaksi yang sesuai.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        <div class="border-t border-border px-5 py-3">{{ $terbaru->links('components.pagination') }}</div>
     </section>
 </div>

@@ -12,6 +12,13 @@ use Illuminate\Validation\ValidationException;
 
 class LoginRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'email' => is_string($this->email) ? Str::lower(trim($this->email)) : $this->email,
+        ]);
+    }
+
     /**
      * Determine if the user is authorized to make this request.
      */

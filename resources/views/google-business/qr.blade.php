@@ -21,31 +21,12 @@
         </header>
 
         <section class="google-qr-content">
-            <p class="google-qr-eyebrow">Pengalaman Anda berarti</p>
             <h2>Bantu kami menjadi lebih baik.</h2>
             <p class="google-qr-description">Pindai kode ini untuk membuka profil JasKita di Google Maps dan berbagi pengalaman Anda.</p>
 
-            <img class="google-qr-code" src="{{ asset('images/qr-ulasan-google.png') }}" alt="QR code untuk membuka profil JasKita di Google Maps" width="1200" height="1200">
-
-            <ol class="google-qr-steps">
-                <li>Arahkan kamera ponsel ke QR code.</li>
-                <li>Buka profil JasKita di Google Maps.</li>
-                <li>Pilih <strong>Ulasan</strong>, lalu <strong>Tulis ulasan</strong>.</li>
-            </ol>
-
-            <a class="google-qr-link" href="https://maps.app.goo.gl/PZz5ig1BHgK4cW1r5" target="_blank" rel="noreferrer">Buka profil Google Maps</a>
+            <img class="google-qr-code" src="{{ asset('images/qr-ulasan-google.png') }}" alt="QR code ulasan Google JasKita" width="684" height="684">
+            <a class="google-qr-download" href="{{ asset('qr-ulasan-jaskita.pdf') }}" download>Unduh PDF</a>
         </section>
-
-        <footer class="google-qr-footer">
-            <span>Terima kasih telah berkunjung.</span>
-            <span>Ulasan jujur Anda sangat kami hargai.</span>
-        </footer>
     </main>
-
-    <div class="google-qr-toolbar">
-        <a href="{{ route('home') }}">← Kembali ke JasKita</a>
-        <a class="button button-outline" href="{{ asset('qr-ulasan-jaskita.pdf') }}" download>Unduh PDF siap cetak</a>
-        <button class="button button-navy" type="button" onclick="window.print()">Cetak / Simpan sebagai PDF</button>
-    </div>
 </body>
 </html>

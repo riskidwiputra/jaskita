@@ -2,18 +2,22 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\InteractsWithDataTables;
 use App\Models\Barang;
 use App\Models\TransaksiSewa;
 use App\Models\TransaksiSewaBarang;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
-use Livewire\WithPagination;
 
 class TransaksiManager extends Component
 {
-    use WithPagination;
+    use InteractsWithDataTables;
 
     public bool $form = false;
+
+    public ?int $transaksiId = null;
+
+    public string $formStatus = '';
 
     public $nama_penyewa_manual = '';
 
@@ -37,6 +41,11 @@ class TransaksiManager extends Component
 
     public string $barangSearch = '';
 
+    protected function tableSortableColumns(): array
+    {
+        return ['id', 'nama_penyewa_manual', 'tanggal_sewa', 'tanggal_kembali_rencana', 'status', 'harga_sewa', 'created_at'];
+    }
+
     public function updated($property): void
     {
         if ($property === 'filterStatus') {
@@ -54,6 +63,19 @@ class TransaksiManager extends Component
         $this->barangIds = [];
     }
 
+    public function startCreate(): void
+    {
+        $this->resetForm();
+        $this->resetValidation();
+        $this->form = true;
+    }
+
+    public function cancelForm(): void
+    {
+        $this->resetForm();
+        $this->resetValidation();
+    }
+
     public function save(): void
     {
         $this->validate([
@@ -67,13 +89,17 @@ class TransaksiManager extends Component
             'barangIds.*' => 'integer|distinct|exists:barangs,id',
         ]);
 
-        $created = DB::transaction(function (): bool {
+        $transaksi = DB::transaction(function (): ?TransaksiSewa {
+            if ($this->transaksiId !== null) {
+                return $this->updateTransaction();
+            }
+
             $barangs = Barang::whereIn('id', $this->barangIds)->lockForUpdate()->get();
 
             if ($barangs->count() !== count(array_unique($this->barangIds)) || $barangs->contains(fn (Barang $barang) => $barang->status !== 'tersedia')) {
                 $this->addError('barangIds', 'Salah satu barang sudah tidak tersedia. Perbarui pilihan barang.');
 
-                return false;
+                return null;
             }
 
             $transaksi = TransaksiSewa::create([
@@ -98,17 +124,125 @@ class TransaksiManager extends Component
                 $barang->update(['status' => 'disewa']);
             }
 
-            return true;
+            return $transaksi;
         });
 
-        if (! $created) {
+        if ($transaksi === null) {
             return;
         }
 
-        $this->reset(['form', 'nama_penyewa_manual', 'no_hp_manual', 'jenis_jaminan', 'foto_peminjam', 'keterangan', 'tanggal_sewa', 'tanggal_kembali_rencana', 'harga_sewa', 'barangIds', 'barangSearch']);
+        $this->resetForm();
         $this->resetPage();
         $this->resetValidation();
-        $this->dispatch('notify', type: 'success', title: 'Transaksi ditambahkan', message: 'Transaksi sewa berhasil dibuat.');
+        $this->redirectRoute('transaksi.nota', ['transaksi' => $transaksi->id]);
+    }
+
+    public function edit(int $id): void
+    {
+        $transaksi = TransaksiSewa::with('barang')->findOrFail($id);
+        $this->transaksiId = $transaksi->id;
+        $this->formStatus = $transaksi->status;
+        $this->nama_penyewa_manual = $transaksi->nama_penyewa_manual;
+        $this->no_hp_manual = $transaksi->no_hp_manual;
+        $this->jenis_jaminan = $transaksi->jenis_jaminan;
+        $this->foto_peminjam = $transaksi->foto_peminjam;
+        $this->keterangan = $transaksi->keterangan;
+        $this->tanggal_sewa = $transaksi->tanggal_sewa?->toDateString() ?? '';
+        $this->tanggal_kembali_rencana = $transaksi->tanggal_kembali_rencana?->toDateString() ?? '';
+        $this->harga_sewa = $transaksi->harga_sewa;
+        $this->barangIds = $transaksi->barang->pluck('barang_id')->map(fn ($id) => (int) $id)->all();
+        $this->resetValidation();
+        $this->form = true;
+    }
+
+    private function updateTransaction(): ?TransaksiSewa
+    {
+        $transaksi = TransaksiSewa::lockForUpdate()->findOrFail($this->transaksiId);
+
+        if ($transaksi->status !== 'berjalan') {
+            $transaksi->update($this->transactionData());
+
+            return $transaksi;
+        }
+
+        $currentItems = $transaksi->barang()->lockForUpdate()->get();
+        $currentBarangIds = $currentItems->pluck('barang_id')->map(fn ($id) => (int) $id)->all();
+        $selectedBarangIds = array_values(array_unique(array_map('intval', $this->barangIds)));
+        $lockedBarangIds = array_values(array_unique([...$currentBarangIds, ...$selectedBarangIds]));
+        $lockedBarangs = Barang::whereIn('id', $lockedBarangIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+        $selectedBarangs = collect($selectedBarangIds)->map(fn (int $id) => $lockedBarangs->get($id));
+
+        $unavailableBarang = $selectedBarangs->contains(
+            fn (?Barang $barang) => $barang === null
+                || ($barang->status !== 'tersedia' && ! in_array($barang->id, $currentBarangIds, true))
+        );
+
+        if ($unavailableBarang) {
+            $this->addError('barangIds', 'Salah satu barang sudah tidak tersedia. Perbarui pilihan barang.');
+
+            return null;
+        }
+
+        $transaksi->update($this->transactionData());
+
+        foreach ($currentItems as $item) {
+            if (! in_array((int) $item->barang_id, $selectedBarangIds, true)) {
+                $item->delete();
+                $lockedBarangs->get($item->barang_id)?->update(['status' => 'tersedia']);
+            }
+        }
+
+        foreach ($selectedBarangs as $barang) {
+            if ($barang === null) {
+                continue;
+            }
+
+            if (! in_array($barang->id, $currentBarangIds, true)) {
+                TransaksiSewaBarang::create([
+                    'transaksi_sewa_id' => $transaksi->id,
+                    'barang_id' => $barang->id,
+                    'harga_item' => $barang->harga_satuan,
+                ]);
+            }
+
+            $barang->update(['status' => 'disewa']);
+        }
+
+        return $transaksi;
+    }
+
+    private function transactionData(): array
+    {
+        return [
+            'nama_penyewa_manual' => $this->nama_penyewa_manual,
+            'no_hp_manual' => $this->no_hp_manual,
+            'jenis_jaminan' => $this->jenis_jaminan,
+            'foto_peminjam' => $this->foto_peminjam,
+            'keterangan' => $this->keterangan,
+            'tanggal_sewa' => $this->tanggal_sewa,
+            'tanggal_kembali_rencana' => $this->tanggal_kembali_rencana,
+            'harga_sewa' => $this->harga_sewa,
+        ];
+    }
+
+    private function resetForm(): void
+    {
+        $this->reset([
+            'form',
+            'transaksiId',
+            'formStatus',
+            'nama_penyewa_manual',
+            'no_hp_manual',
+            'jenis_jaminan',
+            'foto_peminjam',
+            'keterangan',
+            'tanggal_sewa',
+            'tanggal_kembali_rencana',
+            'harga_sewa',
+            'barangIds',
+            'barangSearch',
+        ]);
+        $this->harga_sewa = 0;
     }
 
     public function kembalikan(int $id): void
@@ -150,6 +284,12 @@ class TransaksiManager extends Component
     {
         $transaksiQuery = TransaksiSewa::with(['penyewa', 'barang.barang']);
 
+        $this->applyTableSearch(
+            $transaksiQuery,
+            ['nama_penyewa_manual', 'no_hp_manual', 'status'],
+            fn ($query, $search) => $query->orWhereHas('penyewa', fn ($renterQuery) => $renterQuery->where('nama', 'like', '%'.$search.'%'))
+        );
+
         if ($this->filterStatus === 'terlambat') {
             $transaksiQuery->where('status', 'berjalan')->whereDate('tanggal_kembali_rencana', '<', today());
         } elseif ($this->filterStatus !== '' && in_array($this->filterStatus, ['berjalan', 'selesai'], true)) {
@@ -157,8 +297,13 @@ class TransaksiManager extends Component
         }
 
         return view('livewire.transaksi-manager', [
-            'transaksis' => $transaksiQuery->latest()->paginate(10),
-            'barangs' => Barang::where('status', 'tersedia')
+            'transaksis' => $this->applyTableSort($transaksiQuery)->paginate($this->tablePageSize()),
+            'barangs' => Barang::where(function ($query) {
+                $query->where('status', 'tersedia');
+                if ($this->formStatus === 'berjalan' && $this->transaksiId !== null) {
+                    $query->orWhereIn('id', $this->barangIds);
+                }
+            })
                 ->when($this->barangSearch !== '', function ($query) {
                     $query->where(function ($searchQuery) {
                         $searchQuery->whereIn('id', $this->barangIds)

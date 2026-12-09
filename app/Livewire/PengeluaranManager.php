@@ -2,13 +2,13 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\InteractsWithDataTables;
 use App\Models\Pengeluaran;
 use Livewire\Component;
-use Livewire\WithPagination;
 
 class PengeluaranManager extends Component
 {
-    use WithPagination;
+    use InteractsWithDataTables;
 
     public bool $form = false;
 
@@ -29,6 +29,11 @@ class PengeluaranManager extends Component
     public string $tanggalSelesai = '';
 
     public string $filterDikeluarkanOleh = '';
+
+    protected function tableSortableColumns(): array
+    {
+        return ['tanggal', 'kategori', 'jumlah', 'keterangan', 'dikeluarkan_oleh', 'created_at'];
+    }
 
     public function updated($property): void
     {
@@ -95,8 +100,10 @@ class PengeluaranManager extends Component
             ->when($this->tanggalSelesai !== '', fn ($builder) => $builder->whereDate('tanggal', '<=', $this->tanggalSelesai))
             ->when($this->filterDikeluarkanOleh !== '', fn ($builder) => $builder->where('dikeluarkan_oleh', $this->filterDikeluarkanOleh));
 
+        $query = $this->applyTableSearch($query, ['kategori', 'jumlah', 'keterangan', 'dikeluarkan_oleh']);
+
         return view('livewire.pengeluaran-manager', [
-            'pengeluarans' => $query->latest()->paginate(10),
+            'pengeluarans' => $this->applyTableSort($query)->paginate($this->tablePageSize()),
             'pembuatOptions' => Pengeluaran::query()
                 ->whereNotNull('dikeluarkan_oleh')
                 ->where('dikeluarkan_oleh', '!=', '')

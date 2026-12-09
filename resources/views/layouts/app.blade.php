@@ -18,7 +18,8 @@
             @endforeach
         </nav>
         <div class="px-5 py-4 border-t border-border">
-            <p class="text-sm font-medium truncate">{{ Auth::user()->name }}</p><p class="text-xs text-muted truncate mb-3">{{ Auth::user()->email }}</p>
+            <p class="text-sm font-medium truncate">{{ Auth::user()->nama }}</p><p class="text-xs text-muted truncate mb-3">{{ Auth::user()->email }}</p>
+            <a href="{{ route('profile.edit') }}" class="mb-3 inline-flex text-xs font-semibold text-navy hover:underline">Pengaturan profil</a>
             <form method="POST" action="{{ route('logout') }}">@csrf<button class="text-xs text-danger hover:underline">Keluar</button></form>
         </div>
     </aside>

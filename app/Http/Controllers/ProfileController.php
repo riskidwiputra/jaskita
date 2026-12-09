@@ -27,17 +27,10 @@ class ProfileController extends Controller
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
         $validated = $request->validated();
-        if (isset($validated['name'])) {
-            $validated['nama'] = $validated['name'];
-            unset($validated['name']);
-        }
-        $request->user()->fill($validated);
-
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
-        }
-
-        $request->user()->save();
+        $request->user()->update([
+            'nama' => $validated['name'],
+            'email' => $validated['email'],
+        ]);
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }

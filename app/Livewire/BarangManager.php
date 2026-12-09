@@ -2,13 +2,13 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\InteractsWithDataTables;
 use App\Models\Barang;
 use Livewire\Component;
-use Livewire\WithPagination;
 
 class BarangManager extends Component
 {
-    use WithPagination;
+    use InteractsWithDataTables;
 
     public bool $form = false;
 
@@ -38,8 +38,6 @@ class BarangManager extends Component
 
     public $link_pembelian = '';
 
-    public $search = '';
-
     public string $filterUkuran = '';
 
     public string $filterType = '';
@@ -48,14 +46,19 @@ class BarangManager extends Component
 
     public function updated($property): void
     {
-        if (in_array($property, ['search', 'filterUkuran', 'filterType', 'filterPembeli'], true)) {
+        if (in_array($property, ['filterUkuran', 'filterType', 'filterPembeli'], true)) {
             $this->resetPage();
         }
     }
 
+    protected function tableSortableColumns(): array
+    {
+        return ['nama_barang', 'kode_barang', 'ukuran', 'type', 'dibeli_oleh', 'jumlah_barang', 'harga_satuan', 'status', 'created_at'];
+    }
+
     public function clearFilters(): void
     {
-        $this->reset(['search', 'filterUkuran', 'filterType', 'filterPembeli']);
+        $this->reset(['tableSearch', 'filterUkuran', 'filterType', 'filterPembeli']);
         $this->resetPage();
     }
 
@@ -144,18 +147,12 @@ class BarangManager extends Component
 
     public function render()
     {
-        $barangs = Barang::query()
-            ->when($this->search !== '', function ($query) {
-                $query->where(function ($searchQuery) {
-                    $searchQuery->where('nama_barang', 'like', '%'.$this->search.'%')
-                        ->orWhere('kode_barang', 'like', '%'.$this->search.'%');
-                });
-            })
+        $query = $this->applyTableSearch(Barang::query(), ['nama_barang', 'kode_barang', 'type', 'dibeli_oleh']);
+        $barangs = $this->applyTableSort($query
             ->when($this->filterUkuran !== '', fn ($query) => $query->where('ukuran', $this->filterUkuran))
             ->when($this->filterType !== '', fn ($query) => $query->where('type', $this->filterType))
-            ->when($this->filterPembeli !== '', fn ($query) => $query->where('dibeli_oleh', $this->filterPembeli))
-            ->latest()
-            ->paginate(10);
+            ->when($this->filterPembeli !== '', fn ($query) => $query->where('dibeli_oleh', $this->filterPembeli)))
+            ->paginate($this->tablePageSize());
 
         return view('livewire.barang-manager', [
             'barangs' => $barangs,

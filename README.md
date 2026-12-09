@@ -36,5 +36,5 @@ Buat OAuth client jenis Web application. Tambahkan redirect URI persis `https://
 
 Jalankan `php artisan migrate`, login sebagai owner, lalu buka `/admin/google-business` dan hubungkan akun Google pemilik/pengelola. Pilih lokasi bisnis yang sesuai. Token koneksi disimpan terenkripsi di database. Penayangan ulasan di landing page dan halaman publik sedang dinonaktifkan; endpoint pelanggan `/ulasan` dan `/ulasan-google` akan mengembalikan 404. Detail API ulasan ada di [dokumentasi Google](https://developers.google.com/my-business/reference/rest/v4/accounts.locations.reviews/list).
 
-QR untuk pelanggan tersedia di `/cetak-qr-ulasan`; halaman dapat dicetak langsung atau PDF A5 dan PNG resolusi tinggi dapat diunduh dari `public/`. QR yang saat ini digunakan membuka profil Google Maps JasKita. Setelah halaman profil terbuka, pelanggan memilih **Ulasan** lalu **Tulis ulasan**. Google juga dapat menyediakan link formulir ulasan khusus melalui fitur **Minta ulasan** pada Business Profile.
+QR untuk pelanggan tersedia di `/cetak-qr-ulasan` menggunakan gambar QR yang disediakan, dengan tombol untuk mengunduh PDF siap cetak.
 # jaskita

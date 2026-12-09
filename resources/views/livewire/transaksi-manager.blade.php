@@ -5,13 +5,19 @@
                 <button wire:click="$set('filterStatus', '{{ $key }}')" class="rounded-lg border px-3.5 py-2 text-sm font-semibold transition {{ $filterStatus === $key ? 'border-navy bg-navy text-white' : 'border-border bg-surface text-muted hover:border-navy hover:text-navy' }}">{{ $label }}</button>
             @endforeach
         </div>
-        <button wire:click="$set('form', true)" class="rounded-xl bg-navy px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-navy-light">+ Tambah Transaksi</button>
+        <button wire:click="startCreate" class="rounded-xl bg-navy px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-navy-light">+ Tambah Transaksi</button>
     </div>
 
     <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+        <div class="p-4"><x-data-table-toolbar placeholder="Cari ID, penyewa, kontak, atau status..."/></div>
         <div class="overflow-x-auto">
             <table class="min-w-full text-sm">
-                <thead class="bg-background/70 text-xs uppercase tracking-wide text-muted"><tr><th class="px-5 py-3 text-left">Transaksi</th><th class="px-5 py-3 text-left">Penyewa</th><th class="px-5 py-3 text-left">Periode</th><th class="px-5 py-3 text-left">Status</th><th class="px-5 py-3 text-right">Aksi</th></tr></thead>
+                <thead class="bg-background/70 text-xs uppercase tracking-wide text-muted"><tr>
+                    <th class="px-5 py-3 text-left"><x-data-table-sortable column="id" label="Transaksi" :sort-field="$tableSortField" :sort-direction="$tableSortDirection"/></th>
+                    <th class="px-5 py-3 text-left">Penyewa</th>
+                    <th class="px-5 py-3 text-left"><x-data-table-sortable column="tanggal_sewa" label="Periode" :sort-field="$tableSortField" :sort-direction="$tableSortDirection"/></th>
+                    <th class="px-5 py-3 text-left"><x-data-table-sortable column="status" label="Status" :sort-field="$tableSortField" :sort-direction="$tableSortDirection"/></th>
+                    <th class="px-5 py-3 text-right">Aksi</th></tr></thead>
                 <tbody class="divide-y divide-border">
                     @forelse($transaksis as $t)
                         @php($terlambat = $t->status === 'berjalan' && $t->tanggal_kembali_rencana?->lt(today()))
@@ -20,7 +26,12 @@
                             <td class="px-5 py-4 font-medium">{{ $t->namaPenyewa() }}<div class="mt-1 text-xs text-muted">{{ $t->no_hp_manual ?: $t->penyewa?->no_hp ?: '' }}</div></td>
                             <td class="px-5 py-4 text-muted"><div>{{ $t->tanggal_sewa?->format('d/m/Y') ?: '-' }}</div><div class="text-xs">s.d. {{ $t->tanggal_kembali_rencana?->format('d/m/Y') ?: '-' }}</div></td>
                             <td class="px-5 py-4"><span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $terlambat ? 'bg-danger/10 text-danger' : ($t->status === 'selesai' ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning') }}">{{ $terlambat ? 'Terlambat' : ucfirst($t->status) }}</span></td>
-                            <td class="px-5 py-4"><div class="flex justify-end">@if($t->status === 'berjalan')<button x-on:click="confirmReturn({{ $t->id }}, @js($t->namaPenyewa()))" class="rounded-lg px-3 py-2 text-xs font-semibold text-success hover:bg-success/10">Kembalikan</button>@endif<button x-on:click="confirmDelete({{ $t->id }}, @js($t->namaPenyewa()))" class="rounded-lg px-3 py-2 text-xs font-semibold text-danger hover:bg-danger/10">Hapus</button></div></td>
+                            <td class="px-5 py-4"><div class="flex justify-end">
+                                <a href="{{ route('transaksi.nota', $t) }}" target="_blank" rel="noopener" class="rounded-lg px-3 py-2 text-xs font-semibold text-muted hover:bg-background">Nota</a>
+                                <button wire:click="edit({{ $t->id }})" class="rounded-lg px-3 py-2 text-xs font-semibold text-navy hover:bg-navy/10">Edit</button>
+                                @if($t->status === 'berjalan')<button x-on:click="confirmReturn({{ $t->id }}, @js($t->namaPenyewa()))" class="rounded-lg px-3 py-2 text-xs font-semibold text-success hover:bg-success/10">Kembalikan</button>@endif
+                                <button x-on:click="confirmDelete({{ $t->id }}, @js($t->namaPenyewa()))" class="rounded-lg px-3 py-2 text-xs font-semibold text-danger hover:bg-danger/10">Hapus</button>
+                            </div></td>
                         </tr>
                     @empty
                         <tr><td colspan="5" class="px-5 py-14 text-center text-muted">Tidak ada transaksi untuk filter ini.</td></tr>
@@ -28,11 +39,11 @@
                 </tbody>
             </table>
         </div>
-        @if($transaksis->hasPages())<div class="border-t border-border px-5 py-3">{{ $transaksis->links('components.pagination') }}</div>@endif
+        <div class="border-t border-border px-5 py-3">{{ $transaksis->links('components.pagination') }}</div>
     </div>
 
     <x-modal name="transaksi-form" :show="$form" maxWidth="4xl">
-        <div class="border-b border-border px-6 py-5"><h3 class="font-display text-xl">Tambah Transaksi Sewa</h3><p class="mt-1 text-sm text-muted">Isi data penyewa dan pilih barang yang tersedia.</p></div>
+        <div class="border-b border-border px-6 py-5"><h3 class="font-display text-xl">{{ $transaksiId ? 'Edit Transaksi #'.$transaksiId : 'Tambah Transaksi Sewa' }}</h3><p class="mt-1 text-sm text-muted">{{ $transaksiId ? 'Perbarui data penyewa dan periode sewa.' : 'Isi data penyewa dan pilih barang yang tersedia.' }}</p></div>
         <div class="grid max-h-[65vh] gap-4 overflow-y-auto px-6 py-5 md:grid-cols-2">
             <label class="text-sm font-semibold md:col-span-2">Nama penyewa<input wire:model="nama_penyewa_manual" class="mt-2 w-full rounded-xl px-3 py-2.5 text-sm font-normal" placeholder="Masukkan nama penyewa">@error('nama_penyewa_manual')<span class="mt-1 block text-xs text-danger">{{ $message }}</span>@enderror</label>
             <label class="text-sm font-semibold">No. HP<input wire:model="no_hp_manual" class="mt-2 w-full rounded-xl px-3 py-2.5 text-sm font-normal" placeholder="Nomor telepon"></label>
@@ -43,6 +54,7 @@
             <label class="text-sm font-semibold">Foto peminjam<input wire:model="foto_peminjam" class="mt-2 w-full rounded-xl px-3 py-2.5 text-sm font-normal" placeholder="URL foto (opsional)"></label>
             <label class="text-sm font-semibold md:col-span-2">Keterangan<textarea wire:model="keterangan" rows="2" class="mt-2 w-full rounded-xl px-3 py-2.5 text-sm font-normal"></textarea></label>
 
+            @if($formStatus !== 'selesai')
             <div class="md:col-span-2">
                 <div class="mb-2 flex items-center justify-between gap-2"><label for="barang-search" class="text-sm font-semibold">Pilih barang tersedia</label><button type="button" wire:click="clearBarangSelection" class="text-xs font-semibold text-muted hover:text-navy">Kosongkan pilihan</button></div>
                 <input id="barang-search" type="search" wire:model.live.debounce.250ms="barangSearch" class="mb-3 w-full rounded-xl px-3 py-2.5 text-sm" placeholder="Cari nama atau kode barang">
@@ -66,7 +78,12 @@
                 </div>
                 @error('barangIds')<p class="mt-2 text-xs text-danger">{{ $message }}</p>@enderror
             </div>
+            @else
+                <div class="rounded-xl border border-border bg-background/60 p-4 text-sm text-muted md:col-span-2">
+                    Barang pada transaksi selesai tidak dapat diganti agar riwayat stok tetap akurat.
+                </div>
+            @endif
         </div>
-        <div class="flex justify-end gap-2 border-t border-border bg-background/40 px-6 py-4"><button wire:click="$set('form', false)" class="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-muted">Batal</button><button wire:click="save" wire:loading.attr="disabled" class="rounded-xl bg-navy px-5 py-2.5 text-sm font-semibold text-white"><span wire:loading.remove wire:target="save">Simpan Transaksi</span><span wire:loading wire:target="save">Menyimpan...</span></button></div>
+        <div class="flex justify-end gap-2 border-t border-border bg-background/40 px-6 py-4"><button wire:click="cancelForm" class="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-muted">Batal</button><button wire:click="save" wire:loading.attr="disabled" class="rounded-xl bg-navy px-5 py-2.5 text-sm font-semibold text-white"><span wire:loading.remove wire:target="save">{{ $transaksiId ? 'Simpan Perubahan' : 'Simpan Transaksi' }}</span><span wire:loading wire:target="save">Menyimpan...</span></button></div>
     </x-modal>
 </div>

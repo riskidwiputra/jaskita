@@ -17,9 +17,14 @@
     </div>
 
     <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+        <div class="p-4"><x-data-table-toolbar placeholder="Cari transaksi, penyewa, jumlah, atau alasan..."/></div>
         <div class="overflow-x-auto">
             <table class="min-w-full text-sm">
-                <thead class="bg-background/70 text-xs uppercase tracking-wide text-muted"><tr><th class="px-5 py-3 text-left font-semibold">Transaksi</th><th class="px-5 py-3 text-left font-semibold">Jumlah</th><th class="px-5 py-3 text-left font-semibold">Alasan</th><th class="px-5 py-3 text-right font-semibold">Aksi</th></tr></thead>
+                <thead class="bg-background/70 text-xs uppercase tracking-wide text-muted"><tr>
+                    <th class="px-5 py-3 text-left font-semibold"><x-data-table-sortable column="transaksi_sewa_id" label="Transaksi" :sort-field="$tableSortField" :sort-direction="$tableSortDirection"/></th>
+                    <th class="px-5 py-3 text-left font-semibold"><x-data-table-sortable column="jumlah" label="Jumlah" :sort-field="$tableSortField" :sort-direction="$tableSortDirection"/></th>
+                    <th class="px-5 py-3 text-left font-semibold"><x-data-table-sortable column="alasan" label="Alasan" :sort-field="$tableSortField" :sort-direction="$tableSortDirection"/></th>
+                    <th class="px-5 py-3 text-right font-semibold">Aksi</th></tr></thead>
                 <tbody class="divide-y divide-border">
                 @forelse($dendas as $d)
                     <tr class="transition hover:bg-background/50">
@@ -34,7 +39,7 @@
                 </tbody>
             </table>
         </div>
-        @if($dendas->hasPages())<div class="border-t border-border px-5 py-3">{{ $dendas->links('components.pagination') }}</div>@endif
+        <div class="border-t border-border px-5 py-3">{{ $dendas->links('components.pagination') }}</div>
     </div>
 
     <x-modal name="denda-form" :show="$form" maxWidth="lg">

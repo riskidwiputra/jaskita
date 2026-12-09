@@ -2,13 +2,13 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\InteractsWithDataTables;
 use App\Models\Penyewa;
 use Livewire\Component;
-use Livewire\WithPagination;
 
 class PenyewaManager extends Component
 {
-    use WithPagination;
+    use InteractsWithDataTables;
 
     public bool $form = false;
 
@@ -22,11 +22,9 @@ class PenyewaManager extends Component
 
     public $catatan = '';
 
-    public $search = '';
-
-    public function updatedSearch()
+    protected function tableSortableColumns(): array
     {
-        $this->resetPage();
+        return ['nama', 'no_hp', 'alamat', 'created_at'];
     }
 
     public function save()
@@ -61,6 +59,10 @@ class PenyewaManager extends Component
 
     public function render()
     {
-        return view('livewire.penyewa-manager', ['penyewas' => Penyewa::where('nama', 'like', '%'.$this->search.'%')->latest()->paginate(10)]);
+        $query = $this->applyTableSearch(Penyewa::query(), ['nama', 'no_hp', 'alamat']);
+
+        return view('livewire.penyewa-manager', [
+            'penyewas' => $this->applyTableSort($query)->paginate($this->tablePageSize()),
+        ]);
     }
 }

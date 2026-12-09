@@ -3,6 +3,7 @@
 use App\Http\Controllers\GoogleBusinessController;
 use App\Http\Controllers\LandingPageController;
 use App\Http\Controllers\ProfileController;
+use App\Models\TransaksiSewa;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingPageController::class)->name('home');
@@ -12,6 +13,11 @@ Route::middleware(['auth'])->group(function () {
     Route::view('/barang', 'pages.barang')->name('barang.index');
     Route::view('/penyewa', 'pages.penyewa')->name('penyewa.index');
     Route::view('/transaksi', 'pages.transaksi')->name('transaksi.index');
+    Route::get('/transaksi/{transaksi}/nota', function (TransaksiSewa $transaksi) {
+        return view('transaksi.nota', [
+            'transaksi' => $transaksi->load(['penyewa', 'barang.barang']),
+        ]);
+    })->name('transaksi.nota');
     Route::view('/denda', 'pages.denda')->name('denda.index');
     Route::view('/pengeluaran', 'pages.pengeluaran')->name('pengeluaran.index');
     Route::view('/notifikasi', 'pages.notifikasi')->name('notifikasi.index');

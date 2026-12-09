@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\InteractsWithDataTables;
 use App\Models\Barang;
 use App\Models\Denda;
 use App\Models\Pengeluaran;
@@ -15,7 +16,14 @@ use Livewire\Component;
 
 class Dashboard extends Component
 {
+    use InteractsWithDataTables;
+
     public string $revenuePeriod = 'bulan_ini';
+
+    protected function tableSortableColumns(): array
+    {
+        return ['id', 'nama_penyewa_manual', 'tanggal_sewa', 'tanggal_kembali_rencana', 'status', 'created_at'];
+    }
 
     public function updatedRevenuePeriod(): void
     {
@@ -46,7 +54,12 @@ class Dashboard extends Component
         $trend = $previousMonth > 0
             ? round((($currentMonth - $previousMonth) / $previousMonth) * 100)
             : null;
-        $latestTransactions = TransaksiSewa::with(['penyewa', 'barang.barang'])->latest()->take(5)->get();
+        $latestTransactions = $this->applyTableSearch(
+            TransaksiSewa::with(['penyewa', 'barang.barang']),
+            ['id', 'nama_penyewa_manual', 'status'],
+            fn ($query, $search) => $query->orWhereHas('penyewa', fn ($renterQuery) => $renterQuery->where('nama', 'like', '%'.$search.'%'))
+        );
+        $latestTransactions = $this->applyTableSort($latestTransactions)->paginate($this->tablePageSize());
 
         return view('livewire.dashboard', [
             'tersedia' => Barang::where('status', 'tersedia')->count(),

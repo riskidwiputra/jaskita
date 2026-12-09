@@ -4,7 +4,7 @@
         <button wire:click="$set('form', true)" class="rounded-xl bg-navy px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-navy-light">+ Tambah Barang</button>
     </div>
     <div class="mb-4 grid gap-3 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-4">
-        <input wire:model.live.debounce.300ms="search" class="w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm shadow-sm focus:border-navy focus:ring-navy" placeholder="Cari nama atau kode barang">
+        <input wire:model.live.debounce.300ms="tableSearch" class="w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm shadow-sm focus:border-navy focus:ring-navy" placeholder="Cari nama atau kode barang">
         <select wire:model.live="filterUkuran" class="w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm"><option value="">Semua ukuran</option>@foreach($ukuranOptions as $ukuranOption)<option value="{{ $ukuranOption }}">{{ $ukuranOption }}</option>@endforeach</select>
         <select wire:model.live="filterType" class="w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm"><option value="">Semua tipe</option>@foreach($typeOptions as $typeOption)<option value="{{ $typeOption }}">{{ $typeOption }}</option>@endforeach</select>
         <div class="flex gap-2">
@@ -13,13 +13,23 @@
         </div>
     </div>
     <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+        <x-data-table-toolbar :search="false"/>
         <div class="overflow-x-auto">
             <table class="min-w-full text-sm">
-                <thead class="bg-background/70 text-xs uppercase tracking-wide text-muted"><tr><th class="px-5 py-3 text-left">Barang</th><th class="px-5 py-3 text-left">Ukuran</th><th class="px-5 py-3 text-left">Dibeli oleh</th><th class="px-5 py-3 text-left">Stok</th><th class="px-5 py-3 text-left">Harga</th><th class="px-5 py-3 text-left">Status</th><th class="px-5 py-3 text-right">Aksi</th></tr></thead>
+                <thead class="bg-background/70 text-xs uppercase tracking-wide text-muted"><tr>
+                    <th class="px-5 py-3 text-left"><x-data-table-sortable column="nama_barang" label="Barang" :sort-field="$tableSortField" :sort-direction="$tableSortDirection"/></th>
+                    <th class="px-5 py-3 text-left"><x-data-table-sortable column="kode_barang" label="Kode barang" :sort-field="$tableSortField" :sort-direction="$tableSortDirection"/></th>
+                    <th class="px-5 py-3 text-left"><x-data-table-sortable column="ukuran" label="Ukuran" :sort-field="$tableSortField" :sort-direction="$tableSortDirection"/></th>
+                    <th class="px-5 py-3 text-left"><x-data-table-sortable column="dibeli_oleh" label="Dibeli oleh" :sort-field="$tableSortField" :sort-direction="$tableSortDirection"/></th>
+                    <th class="px-5 py-3 text-left"><x-data-table-sortable column="jumlah_barang" label="Stok" :sort-field="$tableSortField" :sort-direction="$tableSortDirection"/></th>
+                    <th class="px-5 py-3 text-left"><x-data-table-sortable column="harga_satuan" label="Harga" :sort-field="$tableSortField" :sort-direction="$tableSortDirection"/></th>
+                    <th class="px-5 py-3 text-left"><x-data-table-sortable column="status" label="Status" :sort-field="$tableSortField" :sort-direction="$tableSortDirection"/></th>
+                    <th class="px-5 py-3 text-right">Aksi</th></tr></thead>
                 <tbody class="divide-y divide-border">
                     @forelse($barangs as $b)
                         <tr class="hover:bg-background/50">
-                            <td class="px-5 py-4"><div class="font-semibold">{{ $b->nama_barang }}</div><div class="mt-1 text-xs text-muted">{{ $b->kode_barang }} · {{ $b->type }}</div></td>
+                            <td class="px-5 py-4"><div class="font-semibold">{{ $b->nama_barang }}</div><div class="mt-1 text-xs text-muted">{{ $b->type }}</div></td>
+                            <td class="px-5 py-4 font-mono text-xs text-muted">{{ $b->kode_barang ?: '-' }}</td>
                             <td class="px-5 py-4 text-muted">{{ $b->ukuran ?: '-' }}</td>
                             <td class="px-5 py-4 text-muted">{{ $b->dibeli_oleh ?: '-' }}</td>
                             <td class="px-5 py-4 font-medium">{{ $b->jumlah_barang }}</td>
@@ -28,12 +38,12 @@
                             <td class="px-5 py-4"><div class="flex justify-end"><button wire:click="edit({{ $b->id }})" class="rounded-lg px-3 py-2 text-xs font-semibold text-navy hover:bg-navy/10">Edit</button><button x-on:click="confirmDelete({{ $b->id }}, @js($b->nama_barang))" class="rounded-lg px-3 py-2 text-xs font-semibold text-danger hover:bg-danger/10">Hapus</button></div></td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="px-5 py-14 text-center text-muted">Tidak ada barang yang sesuai dengan filter.</td></tr>
+                        <tr><td colspan="8" class="px-5 py-14 text-center text-muted">Tidak ada barang yang sesuai dengan filter.</td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        @if($barangs->hasPages())<div class="border-t border-border px-5 py-3">{{ $barangs->links('components.pagination') }}</div>@endif
+        <div class="border-t border-border px-5 py-3">{{ $barangs->links('components.pagination') }}</div>
     </div>
 
     <x-modal name="barang-form" :show="$form" maxWidth="4xl">

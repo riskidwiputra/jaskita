@@ -306,8 +306,8 @@
     flex: 1;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    padding-block: 34px 26px;
+    justify-content: flex-start;
+    padding-block: 34px 0;
 }
 
 .google-qr-eyebrow {
@@ -315,77 +315,51 @@
 }
 
 .google-qr-content h2 {
-    max-width: 390px;
+    max-width: 320px;
     margin: 0;
     color: #10295f;
     font-family: "Fraunces", Georgia, serif;
-    font-size: 38px;
+    font-size: 25px;
     font-weight: 600;
     letter-spacing: -0.035em;
     line-height: 1.12;
 }
 
 .google-qr-description {
-    max-width: 390px;
-    margin: 13px 0 0;
+    max-width: 320px;
+    margin: 10px 0 0;
     color: #53617a;
-    font-size: 14px;
+    font-size: 11px;
     line-height: 1.7;
 }
 
 .google-qr-code {
     display: block;
-    width: min(100%, 300px);
+    width: min(100%, 400px);
     height: auto;
-    margin: 20px auto;
+    margin: 22px auto 0;
     image-rendering: pixelated;
 }
 
-.google-qr-steps {
-    display: grid;
-    gap: 8px;
-    align-self: stretch;
-    margin: 0;
-    padding-left: 22px;
-    color: #364866;
-    font-size: 12px;
-    line-height: 1.55;
-    text-align: left;
-}
-
-.google-qr-steps li {
-    padding-left: 4px;
-}
-
-.google-qr-link {
-    margin-top: 16px;
-    color: #10295f !important;
-    font-size: 12px;
-    font-weight: 700;
-    text-decoration: underline !important;
-    text-underline-offset: 3px;
-}
-
-.google-qr-footer {
-    display: grid;
-    gap: 4px;
-    color: #66738a;
-    font-size: 10px;
-    line-height: 1.5;
-}
-
-.google-qr-toolbar {
-    display: flex;
-    width: min(100%, 560px);
+.google-qr-download {
+    display: inline-flex;
+    min-height: 44px;
     align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-}
-
-.google-qr-toolbar > a {
-    color: #344563 !important;
+    justify-content: center;
+    margin-top: 20px;
+    border-radius: 9999px;
+    padding: 0 22px;
+    background: #10295f;
+    color: #fff !important;
     font-size: 13px;
     font-weight: 700;
+    text-decoration: none !important;
+    transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.google-qr-download:hover {
+    transform: translateY(-1px);
+    background: #1b3d7c;
 }
 
 @media (max-width: 600px) {
@@ -400,26 +374,30 @@
     }
 
     .google-qr-content {
-        padding-block: 30px 24px;
+        padding-block: 18px 0;
     }
 
     .google-qr-content h2 {
-        font-size: 33px;
+        font-size: 23px;
+    }
+
+    .google-qr-description {
+        font-size: 10px;
     }
 
     .google-qr-code {
-        width: min(100%, 260px);
+        width: min(100%, 340px);
+        margin-top: 18px;
     }
 
-    .google-qr-toolbar {
-        align-items: stretch;
-        flex-direction: column-reverse;
+    .google-qr-download {
+        margin-top: 16px;
     }
 }
 
 @media print {
     @page {
-        size: A5 portrait;
+        size: 148mm 180mm;
         margin: 0;
     }
 
@@ -434,10 +412,10 @@
 
     .google-qr-sheet {
         width: 148mm;
-        height: 210mm;
+        height: 180mm;
         min-height: 0;
         margin: 0 auto;
-        padding: 12mm 14mm 9mm;
+        padding: 9mm 14mm 5mm;
         border: 0;
         border-radius: 0;
         box-shadow: none;
@@ -445,29 +423,24 @@
     }
 
     .google-qr-content {
-        padding-block: 7mm 5mm;
+        flex: none;
+        padding-block: 6mm 0;
     }
 
     .google-qr-content h2 {
-        font-size: 29pt;
+        font-size: 19pt;
     }
 
     .google-qr-description {
-        font-size: 10pt;
+        font-size: 8pt;
     }
 
     .google-qr-code {
-        width: 72mm;
-        margin-block: 5mm;
+        width: 105mm;
+        margin-top: 6mm;
     }
 
-    .google-qr-steps {
-        gap: 2mm;
-        font-size: 9pt;
-    }
-
-    .google-qr-link,
-    .google-qr-toolbar {
+    .google-qr-download {
         display: none !important;
     }
 }

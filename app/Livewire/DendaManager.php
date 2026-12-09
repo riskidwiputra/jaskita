@@ -2,14 +2,14 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\InteractsWithDataTables;
 use App\Models\Denda;
 use App\Models\TransaksiSewa;
 use Livewire\Component;
-use Livewire\WithPagination;
 
 class DendaManager extends Component
 {
-    use WithPagination;
+    use InteractsWithDataTables;
 
     public bool $form = false;
 
@@ -20,6 +20,11 @@ class DendaManager extends Component
     public $jumlah = 0;
 
     public $alasan = '';
+
+    protected function tableSortableColumns(): array
+    {
+        return ['transaksi_sewa_id', 'jumlah', 'alasan', 'created_at'];
+    }
 
     public function save()
     {
@@ -53,6 +58,19 @@ class DendaManager extends Component
 
     public function render()
     {
-        return view('livewire.denda-manager', ['dendas' => Denda::with('transaksi')->latest()->paginate(10), 'transaksis' => TransaksiSewa::latest()->get(), 'totalJumlah' => Denda::sum('jumlah'), 'totalDenda' => Denda::count()]);
+        $query = $this->applyTableSearch(
+            Denda::with('transaksi'),
+            ['transaksi_sewa_id', 'jumlah', 'alasan'],
+            fn ($query, $search) => $query->orWhereHas('transaksi', fn ($transactionQuery) => $transactionQuery
+                ->where('nama_penyewa_manual', 'like', '%'.$search.'%')
+                ->orWhereHas('penyewa', fn ($renterQuery) => $renterQuery->where('nama', 'like', '%'.$search.'%')))
+        );
+
+        return view('livewire.denda-manager', [
+            'dendas' => $this->applyTableSort($query)->paginate($this->tablePageSize()),
+            'transaksis' => TransaksiSewa::latest()->get(),
+            'totalJumlah' => Denda::sum('jumlah'),
+            'totalDenda' => Denda::count(),
+        ]);
     }
 }
